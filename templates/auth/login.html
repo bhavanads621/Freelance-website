@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-left">
+        <div class="auth-brand">
+            <a href="{{ url_for('main.index') }}" class="auth-logo">⚡ FreelanceHub</a>
+            <h2>Welcome back!</h2>
+            <p>Log in to access your dashboard, manage projects, and connect with talent.</p>
+        </div>
+        <div class="auth-features">
+            <div class="auth-feature"><span>✅</span> Secure & encrypted login</div>
+            <div class="auth-feature"><span>🚀</span> Access your dashboard instantly</div>
+            <div class="auth-feature"><span>💬</span> Real-time messaging</div>
+            <div class="auth-feature"><span>💰</span> Track earnings & payments</div>
+        </div>
+    </div>
+    <div class="auth-right">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>Sign In</h1>
+                <p>Don't have an account? <a href="{{ url_for('auth.register') }}">Sign up free</a></p>
+            </div>
+            <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form" id="loginForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" name="email" class="form-control" placeholder="you@example.com" required autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <div class="input-group">
+                        <input type="password" name="password" id="passwordInput" class="form-control" placeholder="Your password" required autocomplete="current-password">
+                        <button type="button" class="password-toggle" onclick="togglePassword('passwordInput', this)">👁</button>
+                    </div>
+                </div>
+                <div class="form-check-row">
+                    <label class="form-check">
+                        <input type="checkbox" name="remember"> Remember me
+                    </label>
+                    <a href="#" class="forgot-link">Forgot password?</a>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In</button>
+            </form>
+            <div class="auth-divider"><span>or continue with</span></div>
+            <div class="social-auth">
+                <button class="social-btn" onclick="alert('OAuth coming soon!')">🌐 Google</button>
+                <button class="social-btn" onclick="alert('OAuth coming soon!')">🐙 GitHub</button>
+            </div>
+            <div class="demo-accounts">
+                <p class="demo-title">Demo Accounts:</p>
+                <div class="demo-grid">
+                    <button class="demo-btn" onclick="fillDemo('admin@freelancehub.com','admin123')">Admin</button>
+                    <button class="demo-btn" onclick="fillDemo('john@example.com','admin123')">Freelancer</button>
+                    <button class="demo-btn" onclick="fillDemo('techcorp@example.com','admin123')">Client</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function fillDemo(email, pass) {
+    document.querySelector('input[name="email"]').value = email;
+    document.querySelector('input[name="password"]').value = pass;
+}
+function togglePassword(id, btn) {
+    const input = document.getElementById(id);
+    if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+    else { input.type = 'password'; btn.textContent = '👁'; }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Review {{ freelancer.full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-sm" style="padding-top:40px;padding-bottom:60px">
+    <div class="card">
+        <div class="card-header">
+            <h2>Leave a Review</h2>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;padding:16px;background:var(--bg-secondary);border-radius:var(--radius);margin-bottom:24px">
+            <img src="{{ url_for('static', filename=freelancer.profile_image) if freelancer.profile_image != 'default_avatar.png' else url_for('static', filename='images/default_avatar.png') }}"
+                 alt="{{ freelancer.full_name }}" class="avatar avatar-lg">
+            <div>
+                <div style="font-weight:700;font-size:1.05rem">{{ freelancer.full_name }}</div>
+                <div style="font-size:0.85rem;color:var(--text-muted)">For project: {{ job.title }}</div>
+            </div>
+        </div>
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label">Rating <span class="required">*</span></label>
+                <div class="star-rating" id="starRating">
+                    {% for i in range(1, 6) %}
+                    <button type="button" class="star-btn" data-value="{{ i }}" onclick="setRating({{ i }})">★</button>
+                    {% endfor %}
+                </div>
+                <input type="hidden" name="rating" id="ratingInput" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Comment</label>
+                <textarea name="comment" class="form-control" rows="5" placeholder="Share your experience working with this freelancer..."></textarea>
+            </div>
+            <div style="display:flex;gap:12px;justify-content:flex-end">
+                <a href="{{ url_for('client.my_jobs') }}" class="btn btn-ghost">Cancel</a>
+                <button type="submit" class="btn btn-primary">Submit Review</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setRating(value) {
+    document.getElementById('ratingInput').value = value;
+    document.querySelectorAll('.star-btn').forEach((btn, i) => {
+        btn.style.color = i < value ? '#fbbf24' : '#e2e8f0';
+    });
+}
+</script>
+<style>
+.star-rating { display:flex; gap:4px; margin-bottom:8px; }
+.star-btn { font-size:2rem; background:none; border:none; cursor:pointer; color:#e2e8f0; transition:color 0.15s; }
+.star-btn:hover { color:#fbbf24; }
+</style>
+{% endblock %}

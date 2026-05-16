@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-left">
+        <div class="auth-brand">
+            <a href="{{ url_for('main.index') }}" class="auth-logo">⚡ FreelanceHub</a>
+            <h2>Join FreelanceHub today</h2>
+            <p>Create your free account and start connecting with top talent or finding amazing work.</p>
+        </div>
+        <div class="auth-features">
+            <div class="auth-feature"><span>🆓</span> Free to join, no hidden fees</div>
+            <div class="auth-feature"><span>🌍</span> Work with clients worldwide</div>
+            <div class="auth-feature"><span>🔒</span> Secure payments & contracts</div>
+            <div class="auth-feature"><span>⭐</span> Build your reputation</div>
+        </div>
+    </div>
+    <div class="auth-right">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>Create Account</h1>
+                <p>Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+            </div>
+
+            <!-- Role selector -->
+            <div class="role-selector">
+                <div class="role-option active" data-role="client" onclick="selectRole('client', this)">
+                    <span class="role-icon">💼</span>
+                    <span class="role-label">I'm a Client</span>
+                    <span class="role-desc">Hire talent</span>
+                </div>
+                <div class="role-option" data-role="freelancer" onclick="selectRole('freelancer', this)">
+                    <span class="role-icon">👨‍💻</span>
+                    <span class="role-label">I'm a Freelancer</span>
+                    <span class="role-desc">Find work</span>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form" id="registerForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="role" id="roleInput" value="{{ form_data.get('role', 'client') }}">
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" name="full_name" class="form-control" placeholder="John Smith"
+                               value="{{ form_data.get('full_name', '') }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Username <span class="required">*</span></label>
+                        <input type="text" name="username" class="form-control" placeholder="johnsmith"
+                               value="{{ form_data.get('username', '') }}" required minlength="3">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email Address <span class="required">*</span></label>
+                    <input type="email" name="email" class="form-control" placeholder="you@example.com"
+                           value="{{ form_data.get('email', '') }}" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Password <span class="required">*</span></label>
+                        <div class="input-group">
+                            <input type="password" name="password" id="pass1" class="form-control"
+                                   placeholder="Min. 6 characters" required minlength="6">
+                            <button type="button" class="password-toggle" onclick="togglePassword('pass1', this)">👁</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confirm Password <span class="required">*</span></label>
+                        <div class="input-group">
+                            <input type="password" name="confirm_password" id="pass2" class="form-control"
+                                   placeholder="Repeat password" required>
+                            <button type="button" class="password-toggle" onclick="togglePassword('pass2', this)">👁</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="password-strength" id="passwordStrength"></div>
+                <div class="form-group">
+                    <label class="form-check">
+                        <input type="checkbox" required> I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Create Account</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function selectRole(role, el) {
+    document.querySelectorAll('.role-option').forEach(o => o.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('roleInput').value = role;
+}
+
+function togglePassword(id, btn) {
+    const input = document.getElementById(id);
+    if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+    else { input.type = 'password'; btn.textContent = '👁'; }
+}
+
+// Password strength indicator
+document.getElementById('pass1').addEventListener('input', function() {
+    const val = this.value;
+    const el = document.getElementById('passwordStrength');
+    let strength = 0;
+    if (val.length >= 6) strength++;
+    if (val.length >= 10) strength++;
+    if (/[A-Z]/.test(val)) strength++;
+    if (/[0-9]/.test(val)) strength++;
+    if (/[^A-Za-z0-9]/.test(val)) strength++;
+    const labels = ['', 'Weak', 'Fair', 'Good', 'Strong', 'Very Strong'];
+    const colors = ['', '#ef4444', '#f59e0b', '#3b82f6', '#10b981', '#059669'];
+    el.innerHTML = val ? `<div class="strength-bar"><div style="width:${strength*20}%;background:${colors[strength]};height:4px;border-radius:2px;transition:all 0.3s"></div></div><span style="font-size:0.75rem;color:${colors[strength]}">${labels[strength]}</span>` : '';
+});
+
+// Pre-select role from form data
+const savedRole = '{{ form_data.get("role", "client") }}';
+if (savedRole === 'freelancer') {
+    document.querySelector('[data-role="freelancer"]').click();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Add Portfolio Item{% endblock %}
+
+{% block content %}
+<div class="container-sm" style="padding-top:40px;padding-bottom:60px">
+    <div class="card">
+        <div class="card-header">
+            <h2>Add Portfolio Item</h2>
+            <a href="{{ url_for('freelancer.edit_profile') }}" class="btn btn-ghost btn-sm">← Back</a>
+        </div>
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label">Project Title <span class="required">*</span></label>
+                <input type="text" name="title" class="form-control" placeholder="e.g. E-commerce Website" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea name="description" class="form-control" rows="4" placeholder="Describe the project, your role, and the outcome..."></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Project URL</label>
+                    <input type="url" name="project_url" class="form-control" placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Technologies Used</label>
+                    <input type="text" name="technologies" class="form-control" placeholder="React, Node.js, MySQL">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Project Image</label>
+                <input type="file" name="image" class="form-control" accept="image/*" onchange="previewPortfolioImage(this)">
+                <img id="portfolioPreview" style="display:none;margin-top:12px;max-height:200px;border-radius:var(--radius);object-fit:cover">
+            </div>
+            <div style="display:flex;gap:12px;justify-content:flex-end">
+                <a href="{{ url_for('freelancer.edit_profile') }}" class="btn btn-ghost">Cancel</a>
+                <button type="submit" class="btn btn-primary">Add to Portfolio</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewPortfolioImage(input) {
+    const preview = document.getElementById('portfolioPreview');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => { preview.src = e.target.result; preview.style.display = 'block'; };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endblock %}

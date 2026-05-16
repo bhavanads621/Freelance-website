@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-user">
+            <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;color:white;font-weight:800">A</div>
+            <div>
+                <div class="sidebar-name">Admin Panel</div>
+                <div class="sidebar-role">Administrator</div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-title">Overview</div>
+            <a href="{{ url_for('admin.dashboard') }}" class="sidebar-link active"><span class="icon">📊</span> Dashboard</a>
+            <a href="{{ url_for('admin.stats') }}" class="sidebar-link"><span class="icon">📈</span> Statistics</a>
+            <div class="sidebar-section-title">Management</div>
+            <a href="{{ url_for('admin.manage_users') }}" class="sidebar-link"><span class="icon">👥</span> Manage Users</a>
+            <a href="{{ url_for('admin.manage_jobs') }}" class="sidebar-link"><span class="icon">💼</span> Manage Jobs</a>
+            <a href="{{ url_for('admin.payments') }}" class="sidebar-link"><span class="icon">💳</span> Payments</a>
+            <div class="sidebar-section-title">Platform</div>
+            <a href="{{ url_for('main.index') }}" class="sidebar-link"><span class="icon">🌐</span> View Site</a>
+        </nav>
+    </aside>
+
+    <div class="dashboard-content">
+        <div class="dash-header">
+            <div>
+                <h1>Admin Dashboard 🛡️</h1>
+                <p class="dash-subtitle">Platform overview and management.</p>
+            </div>
+        </div>
+
+        <div class="admin-stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon purple">👥</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ total_users }}</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon blue">💼</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ total_jobs }}</div>
+                    <div class="stat-label">Total Jobs</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">✅</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ completed_jobs }}</div>
+                    <div class="stat-label">Completed Jobs</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon orange">💰</div>
+                <div class="stat-info">
+                    <div class="stat-value">${{ "%.0f"|format(total_revenue) }}</div>
+                    <div class="stat-label">Platform Revenue</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dash-grid-2">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Platform Growth</span>
+                    <span class="badge badge-info">Last 6 months</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="growthChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">User Breakdown</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="userChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="dash-grid-2">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Recent Users</span>
+                    <a href="{{ url_for('admin.manage_users') }}" class="btn btn-sm btn-ghost">Manage All</a>
+                </div>
+                <table class="data-table">
+                    <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        {% for user in recent_users %}
+                        <tr>
+                            <td>
+                                <div style="font-weight:600;font-size:0.875rem">{{ user.full_name or user.username }}</div>
+                                <div style="font-size:0.75rem;color:var(--text-muted)">{{ user.email }}</div>
+                            </td>
+                            <td><span class="badge badge-{{ 'primary' if user.role == 'freelancer' else 'info' if user.role == 'client' else 'error' }}">{{ user.role.title() }}</span></td>
+                            <td><span class="badge badge-{{ 'success' if user.is_active else 'error' }}">{{ 'Active' if user.is_active else 'Suspended' }}</span></td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin.toggle_user', user_id=user.id) }}" style="display:inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-ghost" style="padding:4px 10px;font-size:0.72rem">{{ 'Suspend' if user.is_active else 'Activate' }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Recent Jobs</span>
+                    <a href="{{ url_for('admin.manage_jobs') }}" class="btn btn-sm btn-ghost">Manage All</a>
+                </div>
+                <table class="data-table">
+                    <thead><tr><th>Job</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        {% for job in recent_jobs %}
+                        <tr>
+                            <td>
+                                <div style="font-weight:600;font-size:0.875rem">{{ job.title[:40] }}...</div>
+                                <div style="font-size:0.75rem;color:var(--text-muted)">{{ job.client.full_name }}</div>
+                            </td>
+                            <td><span class="badge badge-{{ 'success' if job.status == 'open' else 'info' if job.status == 'in_progress' else 'secondary' }}">{{ job.status.replace('_',' ').title() }}</span></td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin.delete_job', job_id=job.id) }}" style="display:inline" onsubmit="return confirm('Delete this job?')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-danger" style="padding:4px 10px;font-size:0.72rem">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const monthlyStats = {{ monthly_stats | tojson }};
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+const textColor = isDark ? '#94a3b8' : '#64748b';
+
+new Chart(document.getElementById('growthChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: monthlyStats.map(d => d.month),
+        datasets: [
+            { label: 'New Users', data: monthlyStats.map(d => d.users), backgroundColor: 'rgba(108,99,255,0.7)', borderRadius: 4 },
+            { label: 'New Jobs', data: monthlyStats.map(d => d.jobs), backgroundColor: 'rgba(255,101,132,0.7)', borderRadius: 4 }
+        ]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } },
+        scales: {
+            x: { grid: { color: gridColor }, ticks: { color: textColor } },
+            y: { grid: { color: gridColor }, ticks: { color: textColor } }
+        }
+    }
+});
+
+new Chart(document.getElementById('userChart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Freelancers', 'Clients', 'Admins'],
+        datasets: [{ data: [{{ total_freelancers }}, {{ total_clients }}, 1], backgroundColor: ['#6c63ff','#ff6584','#43e97b'], borderWidth: 0 }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: textColor, padding: 16, font: { size: 12 } } } }
+    }
+});
+</script>
+{% endblock %}

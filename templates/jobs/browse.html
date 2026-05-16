@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Browse Jobs{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <h1>Find Your Next Project</h1>
+        <p>{{ jobs.total }} jobs available right now</p>
+    </div>
+</div>
+
+<div class="container" style="padding-top:32px;padding-bottom:60px">
+    <div class="browse-layout">
+        <!-- Filters sidebar -->
+        <aside class="browse-filters">
+            <div class="card">
+                <div class="card-header"><span class="card-title">Filters</span><a href="{{ url_for('main.browse_jobs') }}" class="btn btn-sm btn-ghost">Reset</a></div>
+                <form method="GET">
+                    <div class="form-group">
+                        <label class="form-label">Search</label>
+                        <input type="text" name="q" class="form-control" placeholder="Keywords..." value="{{ search }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Category</label>
+                        <select name="category" class="form-control">
+                            <option value="">All Categories</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {{ 'selected' if category == cat }}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Budget Type</label>
+                        <select name="budget_type" class="form-control">
+                            <option value="">Any</option>
+                            <option value="fixed" {{ 'selected' if budget_type == 'fixed' }}>Fixed Price</option>
+                            <option value="hourly" {{ 'selected' if budget_type == 'hourly' }}>Hourly Rate</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Sort By</label>
+                        <select name="sort" class="form-control">
+                            <option value="newest" {{ 'selected' if sort == 'newest' }}>Newest First</option>
+                            <option value="oldest" {{ 'selected' if sort == 'oldest' }}>Oldest First</option>
+                            <option value="budget_high" {{ 'selected' if sort == 'budget_high' }}>Budget: High to Low</option>
+                            <option value="budget_low" {{ 'selected' if sort == 'budget_low' }}>Budget: Low to High</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Apply Filters</button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Job listings -->
+        <div class="browse-results">
+            <div class="results-header">
+                <span class="results-count">{{ jobs.total }} jobs found</span>
+                {% if search %}<span class="results-query">for "{{ search }}"</span>{% endif %}
+            </div>
+
+            {% if jobs.items %}
+                <div class="jobs-list">
+                    {% for job in jobs.items %}
+                    <a href="{{ url_for('main.job_detail', job_id=job.id) }}" class="job-card card-hover">
+                        <div class="job-header">
+                            <div class="job-client-avatar">{{ job.client.full_name[0].upper() }}</div>
+                            <div class="job-meta">
+                                <h3 class="job-title">{{ job.title }}</h3>
+                                <span class="job-client">{{ job.client.full_name }} • {{ job.created_at.strftime('%b %d, %Y') }}</span>
+                            </div>
+                            <div class="job-budget">
+                                <span class="budget-amount">${{ job.budget_min }} - ${{ job.budget_max }}</span>
+                                <span class="budget-type badge badge-secondary">{{ job.budget_type }}</span>
+                            </div>
+                        </div>
+                        <p class="job-desc">{{ job.description[:200] }}...</p>
+                        <div class="job-footer">
+                            <div class="job-skills">
+                                {% for skill in job.skills_list[:5] %}
+                                    <span class="skill-tag">{{ skill }}</span>
+                                {% endfor %}
+                            </div>
+                            <div class="job-info">
+                                {% if job.deadline %}<span>📅 {{ job.deadline.strftime('%b %d') }}</span>{% endif %}
+                                <span>👥 {{ job.application_count }}</span>
+                                <span>👁 {{ job.views }}</span>
+                                <span class="badge badge-success">Open</span>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if jobs.pages > 1 %}
+                <div class="pagination">
+                    {% if jobs.has_prev %}<a href="{{ url_for('main.browse_jobs', page=jobs.prev_num, q=search, category=category, budget_type=budget_type, sort=sort) }}" class="page-btn">‹ Prev</a>{% endif %}
+                    {% for p in jobs.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if p %}<a href="{{ url_for('main.browse_jobs', page=p, q=search, category=category, budget_type=budget_type, sort=sort) }}" class="page-btn {{ 'active' if p == jobs.page }}">{{ p }}</a>
+                        {% else %}<span class="page-btn">…</span>{% endif %}
+                    {% endfor %}
+                    {% if jobs.has_next %}<a href="{{ url_for('main.browse_jobs', page=jobs.next_num, q=search, category=category, budget_type=budget_type, sort=sort) }}" class="page-btn">Next ›</a>{% endif %}
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">🔍</div>
+                    <h3>No jobs found</h3>
+                    <p>Try adjusting your filters or search terms.</p>
+                    <a href="{{ url_for('main.browse_jobs') }}" class="btn btn-primary">Clear Filters</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Client Dashboard{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-user">
+            <img src="{{ url_for('static', filename=current_user.profile_image) if current_user.profile_image != 'default_avatar.png' else url_for('static', filename='images/default_avatar.png') }}"
+                 alt="{{ current_user.full_name }}" class="avatar avatar-md">
+            <div>
+                <div class="sidebar-name">{{ current_user.full_name }}</div>
+                <div class="sidebar-role">Client</div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-title">Main</div>
+            <a href="{{ url_for('client.dashboard') }}" class="sidebar-link active"><span class="icon">📊</span> Dashboard</a>
+            <a href="{{ url_for('client.post_job') }}" class="sidebar-link"><span class="icon">➕</span> Post a Job</a>
+            <a href="{{ url_for('client.my_jobs') }}" class="sidebar-link"><span class="icon">📁</span> My Jobs</a>
+            <a href="{{ url_for('client.payment_history') }}" class="sidebar-link"><span class="icon">💳</span> Payments</a>
+            <div class="sidebar-section-title">Discover</div>
+            <a href="{{ url_for('main.browse_freelancers') }}" class="sidebar-link"><span class="icon">🔍</span> Find Freelancers</a>
+            <a href="{{ url_for('main.browse_jobs') }}" class="sidebar-link"><span class="icon">💼</span> Browse Jobs</a>
+            <div class="sidebar-section-title">Communication</div>
+            <a href="{{ url_for('messages.inbox') }}" class="sidebar-link"><span class="icon">💬</span> Messages</a>
+            <a href="{{ url_for('main.notifications') }}" class="sidebar-link"><span class="icon">🔔</span> Notifications</a>
+        </nav>
+    </aside>
+
+    <div class="dashboard-content">
+        <div class="dash-header">
+            <div>
+                <h1>Welcome back, {{ current_user.full_name.split()[0] }}! 👋</h1>
+                <p class="dash-subtitle">Manage your projects and find the best talent.</p>
+            </div>
+            <a href="{{ url_for('client.post_job') }}" class="btn btn-primary">+ Post a Job</a>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon purple">📁</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ total_jobs }}</div>
+                    <div class="stat-label">Total Jobs</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">🟢</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ open_jobs }}</div>
+                    <div class="stat-label">Open Jobs</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon blue">✅</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ completed_jobs }}</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon orange">💰</div>
+                <div class="stat-info">
+                    <div class="stat-value">${{ "%.0f"|format(total_spent) }}</div>
+                    <div class="stat-label">Total Spent</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dash-grid-2">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">My Jobs</span>
+                    <a href="{{ url_for('client.my_jobs') }}" class="btn btn-sm btn-ghost">View All</a>
+                </div>
+                {% if jobs %}
+                    <div class="job-mini-list">
+                        {% for job in jobs %}
+                        <div class="job-mini-item" style="flex-direction:column;align-items:flex-start;gap:8px">
+                            <div style="display:flex;justify-content:space-between;width:100%;align-items:center">
+                                <a href="{{ url_for('main.job_detail', job_id=job.id) }}" class="job-mini-title">{{ job.title }}</a>
+                                <span class="badge badge-{{ 'success' if job.status == 'open' else 'info' if job.status == 'in_progress' else 'secondary' }}">{{ job.status.replace('_',' ').title() }}</span>
+                            </div>
+                            <div style="display:flex;gap:12px;font-size:0.78rem;color:var(--text-muted)">
+                                <span>👥 {{ job.application_count }} applicants</span>
+                                <span>${{ job.budget_min }}-${{ job.budget_max }}</span>
+                                <a href="{{ url_for('client.view_applications', job_id=job.id) }}" style="color:var(--primary)">View Applications</a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">📁</div>
+                        <p>No jobs posted yet.</p>
+                        <a href="{{ url_for('client.post_job') }}" class="btn btn-primary btn-sm">Post Your First Job</a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Recent Applications</span>
+                </div>
+                {% if recent_apps %}
+                    <div class="app-list">
+                        {% for app in recent_apps %}
+                        <div class="app-item">
+                            <div class="app-info">
+                                <div class="app-job-title">{{ app.freelancer.full_name }}</div>
+                                <div class="app-client">Applied for: {{ app.job.title }}</div>
+                            </div>
+                            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+                                <span class="badge badge-{{ 'success' if app.status == 'accepted' else 'warning' if app.status == 'pending' else 'error' }}">{{ app.status.title() }}</span>
+                                <a href="{{ url_for('client.view_applications', job_id=app.job_id) }}" class="btn btn-sm btn-ghost" style="padding:4px 10px;font-size:0.72rem">Review</a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">📬</div>
+                        <p>No applications yet. Post a job to receive proposals!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="card">
+            <div class="card-header"><span class="card-title">Quick Actions</span></div>
+            <div class="quick-actions">
+                <a href="{{ url_for('client.post_job') }}" class="quick-action-btn">
+                    <span class="qa-icon">➕</span>
+                    <span>Post a Job</span>
+                </a>
+                <a href="{{ url_for('main.browse_freelancers') }}" class="quick-action-btn">
+                    <span class="qa-icon">🔍</span>
+                    <span>Find Freelancers</span>
+                </a>
+                <a href="{{ url_for('messages.inbox') }}" class="quick-action-btn">
+                    <span class="qa-icon">💬</span>
+                    <span>Messages</span>
+                </a>
+                <a href="{{ url_for('client.payment_history') }}" class="quick-action-btn">
+                    <span class="qa-icon">💳</span>
+                    <span>Payment History</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

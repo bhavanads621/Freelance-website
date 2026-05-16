@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}My Applications{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="sidebar" id="sidebar">
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('freelancer.dashboard') }}" class="sidebar-link"><span class="icon">📊</span> Dashboard</a>
+            <a href="{{ url_for('main.browse_jobs') }}" class="sidebar-link"><span class="icon">🔍</span> Find Jobs</a>
+            <a href="{{ url_for('freelancer.my_applications') }}" class="sidebar-link active"><span class="icon">📋</span> My Applications</a>
+            <a href="{{ url_for('freelancer.earnings') }}" class="sidebar-link"><span class="icon">💰</span> Earnings</a>
+            <a href="{{ url_for('freelancer.edit_profile') }}" class="sidebar-link"><span class="icon">⚙️</span> Edit Profile</a>
+        </nav>
+    </aside>
+    <div class="dashboard-content">
+        <div class="dash-header">
+            <h1>My Applications</h1>
+            <a href="{{ url_for('main.browse_jobs') }}" class="btn btn-primary">Find More Jobs</a>
+        </div>
+
+        <!-- Filter tabs -->
+        <div class="tabs">
+            <a href="{{ url_for('freelancer.my_applications') }}" class="tab-btn {{ 'active' if not status_filter }}">All</a>
+            <a href="{{ url_for('freelancer.my_applications', status='pending') }}" class="tab-btn {{ 'active' if status_filter == 'pending' }}">Pending</a>
+            <a href="{{ url_for('freelancer.my_applications', status='accepted') }}" class="tab-btn {{ 'active' if status_filter == 'accepted' }}">Accepted</a>
+            <a href="{{ url_for('freelancer.my_applications', status='rejected') }}" class="tab-btn {{ 'active' if status_filter == 'rejected' }}">Rejected</a>
+        </div>
+
+        {% if applications.items %}
+            <div class="card" style="padding:0;overflow:hidden">
+                <table class="data-table">
+                    <thead><tr><th>Job</th><th>Client</th><th>Proposed Rate</th><th>Est. Days</th><th>Applied</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for app in applications.items %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('main.job_detail', job_id=app.job_id) }}" style="font-weight:600;font-size:0.875rem;color:var(--primary)">{{ app.job.title }}</a>
+                                <div style="font-size:0.75rem;color:var(--text-muted)">{{ app.job.category }}</div>
+                            </td>
+                            <td style="font-size:0.85rem">{{ app.job.client.full_name }}</td>
+                            <td style="font-weight:700;color:var(--primary)">${{ app.proposed_rate or 'N/A' }}</td>
+                            <td style="font-size:0.85rem">{{ app.estimated_days or 'N/A' }} days</td>
+                            <td style="font-size:0.78rem;color:var(--text-muted)">{{ app.created_at.strftime('%b %d, %Y') }}</td>
+                            <td><span class="badge badge-{{ 'success' if app.status == 'accepted' else 'warning' if app.status == 'pending' else 'error' if app.status == 'rejected' else 'secondary' }}">{{ app.status.title() }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if applications.pages > 1 %}
+            <div class="pagination">
+                {% if applications.has_prev %}<a href="{{ url_for('freelancer.my_applications', page=applications.prev_num, status=status_filter) }}" class="page-btn">‹</a>{% endif %}
+                {% for p in applications.iter_pages() %}
+                    {% if p %}<a href="{{ url_for('freelancer.my_applications', page=p, status=status_filter) }}" class="page-btn {{ 'active' if p == applications.page }}">{{ p }}</a>
+                    {% else %}<span class="page-btn">…</span>{% endif %}
+                {% endfor %}
+                {% if applications.has_next %}<a href="{{ url_for('freelancer.my_applications', page=applications.next_num, status=status_filter) }}" class="page-btn">›</a>{% endif %}
+            </div>
+            {% endif %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📋</div>
+                <h3>No applications found</h3>
+                <p>Start applying for jobs to see them here.</p>
+                <a href="{{ url_for('main.browse_jobs') }}" class="btn btn-primary">Browse Jobs</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}{{ user.full_name }} - Profile{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:40px;padding-bottom:60px">
+    <div class="profile-layout">
+        <!-- Profile sidebar -->
+        <aside class="profile-sidebar">
+            <div class="card profile-card">
+                <div class="profile-avatar-wrap">
+                    <img src="{{ url_for('static', filename=user.profile_image) if user.profile_image != 'default_avatar.png' else url_for('static', filename='images/default_avatar.png') }}"
+                         alt="{{ user.full_name }}" class="avatar avatar-2xl profile-avatar">
+                    {% if user.is_verified %}<div class="verified-badge" title="Verified">✓</div>{% endif %}
+                </div>
+                <h2 class="profile-name">{{ user.full_name }}</h2>
+                <p class="profile-username">@{{ user.username }}</p>
+                <div class="profile-role-badge">
+                    <span class="badge badge-{{ 'primary' if user.role == 'freelancer' else 'info' }}">{{ user.role.title() }}</span>
+                </div>
+
+                {% if user.role == 'freelancer' %}
+                <div class="profile-rate">${{ user.hourly_rate }}<span>/hr</span></div>
+                {% endif %}
+
+                <div class="profile-rating">
+                    <div class="stars">
+                        {% for i in range(5) %}
+                            <span class="star {{ '' if i < user.avg_rating|int else 'empty' }}">★</span>
+                        {% endfor %}
+                    </div>
+                    <span class="rating-value">{{ user.avg_rating }} ({{ user.reviews_received|length }} reviews)</span>
+                </div>
+
+                {% if user.location %}
+                <div class="profile-location">📍 {{ user.location }}</div>
+                {% endif %}
+
+                {% if current_user.is_authenticated and current_user.id != user.id %}
+                <div class="profile-actions">
+                    <a href="{{ url_for('messages.conversation', user_id=user.id) }}" class="btn btn-primary btn-block">💬 Send Message</a>
+                </div>
+                {% elif current_user.is_authenticated and current_user.id == user.id %}
+                <div class="profile-actions">
+                    {% if user.role == 'freelancer' %}
+                    <a href="{{ url_for('freelancer.edit_profile') }}" class="btn btn-ghost btn-block">⚙️ Edit Profile</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Skills -->
+            {% if user.skills %}
+            <div class="card">
+                <div class="card-header"><span class="card-title">Skills</span></div>
+                <div class="skills-list">
+                    {% for us in user.skills %}
+                        <span class="skill-tag">{{ us.skill.name }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </aside>
+
+        <!-- Profile main -->
+        <div class="profile-main">
+            {% if user.bio %}
+            <div class="card">
+                <div class="card-header"><span class="card-title">About</span></div>
+                <p style="color:var(--text-secondary);line-height:1.8">{{ user.bio }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Portfolio -->
+            {% if user.portfolio %}
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Portfolio</span>
+                    {% if current_user.is_authenticated and current_user.id == user.id %}
+                    <a href="{{ url_for('freelancer.add_portfolio') }}" class="btn btn-sm btn-primary">+ Add Item</a>
+                    {% endif %}
+                </div>
+                <div class="portfolio-grid">
+                    {% for item in user.portfolio %}
+                    <div class="portfolio-item">
+                        {% if item.image %}
+                        <img src="{{ url_for('static', filename=item.image) }}" alt="{{ item.title }}" class="portfolio-img">
+                        {% else %}
+                        <div class="portfolio-placeholder">🖼️</div>
+                        {% endif %}
+                        <div class="portfolio-info">
+                            <h4>{{ item.title }}</h4>
+                            {% if item.description %}<p>{{ item.description[:100] }}</p>{% endif %}
+                            {% if item.technologies %}
+                            <div class="portfolio-tech">
+                                {% for tech in item.technologies.split(',')[:3] %}
+                                    <span class="skill-tag" style="font-size:0.7rem">{{ tech.strip() }}</span>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            <div style="display:flex;gap:8px;margin-top:8px">
+                                {% if item.project_url %}<a href="{{ item.project_url }}" target="_blank" class="btn btn-sm btn-ghost" style="padding:4px 10px;font-size:0.75rem">🔗 View</a>{% endif %}
+                                {% if current_user.is_authenticated and current_user.id == user.id %}
+                                <form method="POST" action="{{ url_for('freelancer.delete_portfolio', item_id=item.id) }}" style="display:inline" onsubmit="return confirm('Delete this item?')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-danger" style="padding:4px 10px;font-size:0.75rem">Delete</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Reviews -->
+            <div class="card">
+                <div class="card-header"><span class="card-title">Reviews ({{ reviews|length }})</span></div>
+                {% if reviews %}
+                    <div class="reviews-list">
+                        {% for review in reviews %}
+                        <div class="review-card">
+                            <div class="review-card-header">
+                                <div class="review-reviewer">
+                                    <div class="reviewer-avatar">{{ review.reviewer.full_name[0].upper() }}</div>
+                                    <div>
+                                        <div class="reviewer-name">{{ review.reviewer.full_name }}</div>
+                                        <div class="review-date">{{ review.created_at.strftime('%b %d, %Y') }}</div>
+                                    </div>
+                                </div>
+                                <div class="stars">
+                                    {% for i in range(5) %}
+                                        <span class="star {{ '' if i < review.rating else 'empty' }}">★</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% if review.comment %}
+                            <p class="review-comment">{{ review.comment }}</p>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">⭐</div>
+                        <p>No reviews yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Applications for {{ job.title }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:32px;padding-bottom:60px">
+    <div class="dash-header">
+        <div>
+            <h1>Applications</h1>
+            <p style="color:var(--text-muted)">{{ job.title }} • {{ applications|length }} applicants</p>
+        </div>
+        <a href="{{ url_for('client.my_jobs') }}" class="btn btn-ghost">← My Jobs</a>
+    </div>
+
+    {% if applications %}
+        <div style="display:flex;flex-direction:column;gap:16px">
+            {% for app in applications %}
+            <div class="card" style="padding:24px">
+                <div style="display:flex;gap:16px;align-items:flex-start">
+                    <img src="{{ url_for('static', filename=app.freelancer.profile_image) if app.freelancer.profile_image != 'default_avatar.png' else url_for('static', filename='images/default_avatar.png') }}"
+                         alt="{{ app.freelancer.full_name }}" class="avatar avatar-lg">
+                    <div style="flex:1">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
+                            <div>
+                                <a href="{{ url_for('main.profile', username=app.freelancer.username) }}" style="font-size:1.05rem;font-weight:700;color:var(--text)">{{ app.freelancer.full_name }}</a>
+                                <div style="display:flex;gap:12px;font-size:0.8rem;color:var(--text-muted);margin-top:4px">
+                                    <span>⭐ {{ app.freelancer.avg_rating }}</span>
+                                    <span>📍 {{ app.freelancer.location or 'Remote' }}</span>
+                                    <span>💰 ${{ app.proposed_rate or 'N/A' }}</span>
+                                    <span>📅 {{ app.estimated_days or 'N/A' }} days</span>
+                                </div>
+                            </div>
+                            <span class="badge badge-{{ 'success' if app.status == 'accepted' else 'warning' if app.status == 'pending' else 'error' if app.status == 'rejected' else 'secondary' }}">
+                                {{ app.status.title() }}
+                            </span>
+                        </div>
+
+                        <div style="margin:14px 0;padding:14px;background:var(--bg-secondary);border-radius:var(--radius-sm)">
+                            <p style="font-size:0.875rem;color:var(--text-secondary);line-height:1.7">{{ app.cover_letter or 'No cover letter provided.' }}</p>
+                        </div>
+
+                        <div style="display:flex;gap:8px;flex-wrap:wrap">
+                            <a href="{{ url_for('main.profile', username=app.freelancer.username) }}" class="btn btn-sm btn-ghost">View Profile</a>
+                            <a href="{{ url_for('messages.conversation', user_id=app.freelancer_id) }}" class="btn btn-sm btn-ghost">💬 Message</a>
+                            {% if app.status == 'pending' and job.status == 'open' %}
+                            <form method="POST" action="{{ url_for('client.accept_application', app_id=app.id) }}" style="display:inline" onsubmit="return confirm('Accept this application?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-success">✅ Accept</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('client.reject_application', app_id=app.id) }}" style="display:inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+                            </form>
+                            {% endif %}
+                            {% if app.status == 'accepted' and job.status == 'completed' %}
+                            <a href="{{ url_for('client.give_review', freelancer_id=app.freelancer_id, job_id=job.id) }}" class="btn btn-sm btn-primary">⭐ Leave Review</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📬</div>
+            <h3>No applications yet</h3>
+            <p>Your job is live. Freelancers will start applying soon!</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

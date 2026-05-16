@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Earnings{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="sidebar" id="sidebar">
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('freelancer.dashboard') }}" class="sidebar-link"><span class="icon">📊</span> Dashboard</a>
+            <a href="{{ url_for('freelancer.my_applications') }}" class="sidebar-link"><span class="icon">📋</span> Applications</a>
+            <a href="{{ url_for('freelancer.earnings') }}" class="sidebar-link active"><span class="icon">💰</span> Earnings</a>
+            <a href="{{ url_for('freelancer.edit_profile') }}" class="sidebar-link"><span class="icon">⚙️</span> Edit Profile</a>
+        </nav>
+    </aside>
+    <div class="dashboard-content">
+        <div class="dash-header"><h1>Earnings & Payments 💰</h1></div>
+
+        <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+            <div class="stat-card">
+                <div class="stat-icon green">💵</div>
+                <div class="stat-info">
+                    <div class="stat-value">${{ "%.2f"|format(total) }}</div>
+                    <div class="stat-label">Total Earned</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon orange">⏳</div>
+                <div class="stat-info">
+                    <div class="stat-value">${{ "%.2f"|format(pending) }}</div>
+                    <div class="stat-label">Pending</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon blue">📊</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ payments|length }}</div>
+                    <div class="stat-label">Transactions</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="padding:0;overflow:hidden">
+            <div class="card-header" style="padding:20px 24px"><span class="card-title">Payment History</span></div>
+            <table class="data-table">
+                <thead><tr><th>Project</th><th>Client</th><th>Amount</th><th>Platform Fee</th><th>Net</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody>
+                    {% for p in payments %}
+                    <tr>
+                        <td style="font-weight:600;font-size:0.875rem">{{ p.job.title[:40] }}</td>
+                        <td style="font-size:0.85rem">{{ p.client.full_name }}</td>
+                        <td style="font-weight:700;color:var(--primary)">${{ "%.2f"|format(p.amount) }}</td>
+                        <td style="font-size:0.85rem;color:var(--error)">-${{ "%.2f"|format(p.platform_fee) }}</td>
+                        <td style="font-weight:700;color:var(--success)">${{ "%.2f"|format(p.amount - p.platform_fee) }}</td>
+                        <td><span class="badge badge-{{ 'success' if p.status == 'completed' else 'warning' }}">{{ p.status.title() }}</span></td>
+                        <td style="font-size:0.78rem;color:var(--text-muted)">{{ p.created_at.strftime('%b %d, %Y') }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7"><div class="empty-state">No payments yet. Complete projects to earn!</div></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

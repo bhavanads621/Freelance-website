@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+{% endblock %}
+
+{% block content %}
+<!-- HERO SECTION -->
+<section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-particles" id="particles"></div>
+    <div class="container">
+        <div class="hero-content animate-fade-up">
+            <div class="hero-badge">🚀 Trusted by 50,000+ professionals</div>
+            <h1 class="hero-title">
+                Find the perfect<br>
+                <span class="gradient-text">freelance talent</span><br>
+                for any project
+            </h1>
+            <p class="hero-subtitle">
+                Connect with top freelancers worldwide. Post jobs, hire experts,
+                and get your projects done — fast, secure, and hassle-free.
+            </p>
+            <div class="hero-search">
+                <div class="hero-search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="heroSearch" placeholder="Search for skills, jobs, or freelancers...">
+                    <button class="btn btn-primary" onclick="doHeroSearch()">Search</button>
+                </div>
+                <div class="hero-search-tags">
+                    <span>Popular:</span>
+                    <a href="{{ url_for('main.browse_jobs') }}?q=React">React</a>
+                    <a href="{{ url_for('main.browse_jobs') }}?q=Python">Python</a>
+                    <a href="{{ url_for('main.browse_jobs') }}?q=Design">UI Design</a>
+                    <a href="{{ url_for('main.browse_jobs') }}?q=Flutter">Flutter</a>
+                </div>
+            </div>
+            <div class="hero-cta">
+                {% if not current_user.is_authenticated %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-gradient btn-xl">Get Started Free</a>
+                    <a href="{{ url_for('main.browse_freelancers') }}" class="btn btn-ghost btn-xl">Browse Talent</a>
+                {% else %}
+                    {% if current_user.role == 'client' %}
+                        <a href="{{ url_for('client.post_job') }}" class="btn btn-gradient btn-xl">Post a Job</a>
+                    {% else %}
+                        <a href="{{ url_for('main.browse_jobs') }}" class="btn btn-gradient btn-xl">Find Work</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        <div class="hero-visual animate-float">
+            <div class="hero-card-stack">
+                <div class="floating-card card-1">
+                    <div class="fc-avatar">👨‍💻</div>
+                    <div class="fc-info">
+                        <div class="fc-name">Alex Chen</div>
+                        <div class="fc-role">Full-Stack Dev</div>
+                    </div>
+                    <div class="fc-rate">$85/hr</div>
+                </div>
+                <div class="floating-card card-2">
+                    <div class="fc-icon">✅</div>
+                    <div class="fc-text">Project Completed!</div>
+                    <div class="fc-amount">+$2,400</div>
+                </div>
+                <div class="floating-card card-3">
+                    <div class="fc-stars">⭐⭐⭐⭐⭐</div>
+                    <div class="fc-review">"Exceptional work, highly recommend!"</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="hero-stats">
+        <div class="container">
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-num">{{ total_freelancers }}+</div>
+                    <div class="stat-lbl">Freelancers</div>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <div class="stat-num">{{ total_jobs }}+</div>
+                    <div class="stat-lbl">Open Jobs</div>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <div class="stat-num">{{ total_clients }}+</div>
+                    <div class="stat-lbl">Happy Clients</div>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <div class="stat-num">98%</div>
+                    <div class="stat-lbl">Satisfaction Rate</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CATEGORIES SECTION -->
+<section class="section categories-section">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-tag">Browse by Category</div>
+            <h2 class="section-title">Find talent in every field</h2>
+            <p class="section-subtitle">From development to design, we have experts in every domain ready to help.</p>
+        </div>
+        <div class="categories-grid">
+            {% set cat_icons = {'Programming': '💻', 'Frontend': '🎨', 'Backend': '⚙️', 'Database': '🗄️', 'Cloud': '☁️', 'DevOps': '🔧', 'Design': '✏️', 'Writing': '📝', 'Marketing': '📣', 'Data Science': '📊', 'Mobile': '📱', 'CMS': '🌐'} %}
+            {% for cat, count in categories %}
+            <a href="{{ url_for('main.browse_freelancers') }}?skill={{ cat }}" class="category-card">
+                <div class="cat-icon">{{ cat_icons.get(cat, '🔷') }}</div>
+                <div class="cat-name">{{ cat }}</div>
+                <div class="cat-count">{{ count }} skills</div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- FEATURED FREELANCERS -->
+<section class="section bg-alt">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-tag">Top Talent</div>
+            <h2 class="section-title">Featured Freelancers</h2>
+            <p class="section-subtitle">Work with the best. Our top-rated freelancers deliver exceptional results.</p>
+        </div>
+        <div class="freelancers-grid">
+            {% for freelancer in featured_freelancers %}
+            <a href="{{ url_for('main.profile', username=freelancer.username) }}" class="freelancer-card card-hover">
+                <div class="fc-header">
+                    <img src="{{ url_for('static', filename=freelancer.profile_image) if freelancer.profile_image != 'default_avatar.png' else url_for('static', filename='images/default_avatar.png') }}"
+                         alt="{{ freelancer.full_name }}" class="avatar avatar-lg">
+                    <div class="fc-badge">⭐ {{ freelancer.avg_rating }}</div>
+                </div>
+                <div class="fc-body">
+                    <h3 class="fc-name">{{ freelancer.full_name }}</h3>
+                    <p class="fc-location">📍 {{ freelancer.location or 'Remote' }}</p>
+                    <p class="fc-bio">{{ (freelancer.bio or 'Experienced freelancer ready to help.')[:80] }}...</p>
+                    <div class="fc-skills">
+                        {% for us in freelancer.skills[:3] %}
+                            <span class="skill-tag">{{ us.skill.name }}</span>
+                        {% endfor %}
+                    </div>
+                    <div class="fc-footer">
+                        <span class="fc-rate">${{ freelancer.hourly_rate }}/hr</span>
+                        <span class="fc-reviews">{{ freelancer.reviews_received|length }} reviews</span>
+                    </div>
+                </div>
+            </a>
+            {% else %}
+            <div class="empty-state" style="grid-column: 1/-1;">
+                <p>No freelancers yet. <a href="{{ url_for('auth.register') }}">Be the first!</a></p>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="section-cta">
+            <a href="{{ url_for('main.browse_freelancers') }}" class="btn btn-primary btn-lg">View All Freelancers →</a>
+        </div>
+    </div>
+</section>
+
+<!-- RECENT JOBS -->
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-tag">Latest Opportunities</div>
+            <h2 class="section-title">Recent Job Postings</h2>
+            <p class="section-subtitle">Fresh opportunities posted by clients looking for skilled professionals.</p>
+        </div>
+        <div class="jobs-list">
+            {% for job in recent_jobs %}
+            <a href="{{ url_for('main.job_detail', job_id=job.id) }}" class="job-card card-hover">
+                <div class="job-header">
+                    <div class="job-client-avatar">{{ job.client.full_name[0].upper() }}</div>
+                    <div class="job-meta">
+                        <h3 class="job-title">{{ job.title }}</h3>
+                        <span class="job-client">{{ job.client.full_name }}</span>
+                    </div>
+                    <div class="job-budget">
+                        <span class="budget-amount">${{ job.budget_min }} - ${{ job.budget_max }}</span>
+                        <span class="budget-type badge badge-secondary">{{ job.budget_type }}</span>
+                    </div>
+                </div>
+                <p class="job-desc">{{ job.description[:140] }}...</p>
+                <div class="job-footer">
+                    <div class="job-skills">
+                        {% for skill in job.skills_list[:4] %}
+                            <span class="skill-tag">{{ skill }}</span>
+                        {% endfor %}
+                    </div>
+                    <div class="job-info">
+                        <span>👥 {{ job.application_count }} applicants</span>
+                        <span>👁 {{ job.views }} views</span>
+                        <span class="badge badge-success">Open</span>
+                    </div>
+                </div>
+            </a>
+            {% else %}
+            <div class="empty-state">
+                <p>No jobs posted yet. <a href="{{ url_for('auth.register') }}">Post the first job!</a></p>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="section-cta">
+            <a href="{{ url_for('main.browse_jobs') }}" class="btn btn-primary btn-lg">Browse All Jobs →</a>
+        </div>
+    </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section bg-alt how-it-works">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-tag">Simple Process</div>
+            <h2 class="section-title">How FreelanceHub Works</h2>
+        </div>
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-num">01</div>
+                <div class="step-icon">📝</div>
+                <h3>Post Your Project</h3>
+                <p>Describe your project, set your budget, and specify the skills you need.</p>
+            </div>
+            <div class="step-arrow">→</div>
+            <div class="step-card">
+                <div class="step-num">02</div>
+                <div class="step-icon">🔍</div>
+                <h3>Review Proposals</h3>
+                <p>Receive proposals from talented freelancers and review their profiles.</p>
+            </div>
+            <div class="step-arrow">→</div>
+            <div class="step-card">
+                <div class="step-num">03</div>
+                <div class="step-icon">🤝</div>
+                <h3>Hire & Collaborate</h3>
+                <p>Choose the best fit, communicate via chat, and track progress.</p>
+            </div>
+            <div class="step-arrow">→</div>
+            <div class="step-card">
+                <div class="step-num">04</div>
+                <div class="step-icon">💰</div>
+                <h3>Pay Securely</h3>
+                <p>Release payment only when you're 100% satisfied with the work.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section testimonials-section">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-tag">Success Stories</div>
+            <h2 class="section-title">What our users say</h2>
+        </div>
+        <div class="testimonials-grid">
+            <div class="testimonial-card">
+                <div class="testimonial-stars">⭐⭐⭐⭐⭐</div>
+                <p class="testimonial-text">"FreelanceHub helped me find amazing clients. My income has tripled since joining. The platform is intuitive and the payment system is rock solid."</p>
+                <div class="testimonial-author">
+                    <div class="testimonial-avatar">👩‍💻</div>
+                    <div>
+                        <div class="testimonial-name">Sarah M.</div>
+                        <div class="testimonial-role">Full-Stack Developer</div>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card featured">
+                <div class="testimonial-stars">⭐⭐⭐⭐⭐</div>
+                <p class="testimonial-text">"We've hired 12 freelancers through FreelanceHub for our startup. The quality of talent is exceptional and the process is seamless from posting to payment."</p>
+                <div class="testimonial-author">
+                    <div class="testimonial-avatar">👨‍💼</div>
+                    <div>
+                        <div class="testimonial-name">James K.</div>
+                        <div class="testimonial-role">CEO, TechStartup</div>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <div class="testimonial-stars">⭐⭐⭐⭐⭐</div>
+                <p class="testimonial-text">"As a designer, I love how easy it is to showcase my portfolio and connect with clients who truly value creative work. Best freelance platform out there."</p>
+                <div class="testimonial-author">
+                    <div class="testimonial-avatar">🎨</div>
+                    <div>
+                        <div class="testimonial-name">Priya R.</div>
+                        <div class="testimonial-role">UI/UX Designer</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA SECTION -->
+<section class="cta-section">
+    <div class="container">
+        <div class="cta-content">
+            <h2>Ready to get started?</h2>
+            <p>Join thousands of freelancers and clients already using FreelanceHub.</p>
+            <div class="cta-buttons">
+                <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-xl">Create Free Account</a>
+                <a href="{{ url_for('main.browse_jobs') }}" class="btn btn-ghost btn-xl" style="color:white;border-color:rgba(255,255,255,0.4)">Browse Jobs</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function doHeroSearch() {
+    const q = document.getElementById('heroSearch').value.trim();
+    if (q) window.location.href = `{{ url_for('main.browse_jobs') }}?q=${encodeURIComponent(q)}`;
+}
+document.getElementById('heroSearch').addEventListener('keypress', e => {
+    if (e.key === 'Enter') doHeroSearch();
+});
+</script>
+{% endblock %}

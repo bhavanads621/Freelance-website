@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Browse Freelancers{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <h1>Find Expert Freelancers</h1>
+        <p>{{ freelancers.total }} talented professionals available</p>
+    </div>
+</div>
+
+<div class="container" style="padding-top:32px;padding-bottom:60px">
+    <div class="browse-layout">
+        <aside class="browse-filters">
+            <div class="card">
+                <div class="card-header"><span class="card-title">Filters</span><a href="{{ url_for('main.browse_freelancers') }}" class="btn btn-sm btn-ghost">Reset</a></div>
+                <form method="GET">
+                    <div class="form-group">
+                        <label class="form-label">Search</label>
+                        <input type="text" name="q" class="form-control" placeholder="Name or skills..." value="{{ search }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Skill</label>
+                        <select name="skill" class="form-control">
+                            <option value="">All Skills</option>
+                            {% for s in all_skills %}
+                            <option value="{{ s.name }}" {{ 'selected' if skill == s.name }}>{{ s.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Sort By</label>
+                        <select name="sort" class="form-control">
+                            <option value="newest" {{ 'selected' if sort == 'newest' }}>Newest</option>
+                            <option value="rate_low" {{ 'selected' if sort == 'rate_low' }}>Rate: Low to High</option>
+                            <option value="rate_high" {{ 'selected' if sort == 'rate_high' }}>Rate: High to Low</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Apply Filters</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="browse-results">
+            <div class="results-header">
+                <span class="results-count">{{ freelancers.total }} freelancers found</span>
+            </div>
+
+            {% if freelancers.items %}
+                <div class="freelancers-grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
+                    {% for f in freelancers.items %}
+                    <a href="{{ url_for('main.profile', username=f.username) }}" class="freelancer-card card-hover">
+                        <div class="fc-header">
+                            <img src="{{ url_for('static', filename=f.profile_image) if f.profile_image != 'default_avatar.png' else url_for('static', filename='images/default_avatar.png') }}"
+                                 alt="{{ f.full_name }}" class="avatar avatar-lg">
+                            <div class="fc-badge">⭐ {{ f.avg_rating }}</div>
+                        </div>
+                        <div class="fc-body">
+                            <h3 class="fc-name">{{ f.full_name }}</h3>
+                            <p class="fc-location">📍 {{ f.location or 'Remote' }}</p>
+                            <p class="fc-bio">{{ (f.bio or 'Experienced freelancer.')[:80] }}...</p>
+                            <div class="fc-skills">
+                                {% for us in f.skills[:3] %}
+                                    <span class="skill-tag">{{ us.skill.name }}</span>
+                                {% endfor %}
+                            </div>
+                            <div class="fc-footer">
+                                <span class="fc-rate">${{ f.hourly_rate }}/hr</span>
+                                <span class="fc-reviews">{{ f.reviews_received|length }} reviews</span>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+
+                {% if freelancers.pages > 1 %}
+                <div class="pagination">
+                    {% if freelancers.has_prev %}<a href="{{ url_for('main.browse_freelancers', page=freelancers.prev_num, q=search, skill=skill, sort=sort) }}" class="page-btn">‹</a>{% endif %}
+                    {% for p in freelancers.iter_pages() %}
+                        {% if p %}<a href="{{ url_for('main.browse_freelancers', page=p, q=search, skill=skill, sort=sort) }}" class="page-btn {{ 'active' if p == freelancers.page }}">{{ p }}</a>
+                        {% else %}<span class="page-btn">…</span>{% endif %}
+                    {% endfor %}
+                    {% if freelancers.has_next %}<a href="{{ url_for('main.browse_freelancers', page=freelancers.next_num, q=search, skill=skill, sort=sort) }}" class="page-btn">›</a>{% endif %}
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">👥</div>
+                    <h3>No freelancers found</h3>
+                    <p>Try adjusting your search filters.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

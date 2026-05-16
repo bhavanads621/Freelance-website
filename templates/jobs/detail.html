@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:40px;padding-bottom:60px">
+    <div class="job-detail-layout">
+        <!-- Main content -->
+        <div class="job-detail-main">
+            <div class="card">
+                <div class="job-detail-header">
+                    <div class="job-detail-title-row">
+                        <h1>{{ job.title }}</h1>
+                        <span class="badge badge-{{ 'success' if job.status == 'open' else 'info' if job.status == 'in_progress' else 'secondary' }} badge-lg">
+                            {{ job.status.replace('_',' ').title() }}
+                        </span>
+                    </div>
+                    <div class="job-detail-meta">
+                        <span>📁 {{ job.category or 'General' }}</span>
+                        <span>💰 {{ job.budget_type.title() }}</span>
+                        <span>👁 {{ job.views }} views</span>
+                        <span>👥 {{ job.application_count }} applicants</span>
+                        {% if job.deadline %}<span>📅 Deadline: {{ job.deadline.strftime('%b %d, %Y') }}</span>{% endif %}
+                        <span>🕐 Posted {{ job.created_at.strftime('%b %d, %Y') }}</span>
+                    </div>
+                </div>
+
+                <div class="job-detail-body">
+                    <h3>Project Description</h3>
+                    <div class="job-description">{{ job.description | replace('\n', '<br>') | safe }}</div>
+
+                    {% if job.skills_list %}
+                    <h3 style="margin-top:24px">Required Skills</h3>
+                    <div class="skills-list">
+                        {% for skill in job.skills_list %}
+                            <span class="skill-tag">{{ skill }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Apply button -->
+                {% if current_user.is_authenticated and current_user.role == 'freelancer' %}
+                    {% if job.status == 'open' %}
+                        {% if already_applied %}
+                            <div class="apply-section">
+                                <div class="already-applied">✅ You have already applied for this job.</div>
+                                <a href="{{ url_for('freelancer.my_applications') }}" class="btn btn-ghost">View My Applications</a>
+                            </div>
+                        {% else %}
+                            <div class="apply-section">
+                                <a href="{{ url_for('freelancer.apply_job', job_id=job.id) }}" class="btn btn-primary btn-lg">Apply Now →</a>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="apply-section">
+                            <div class="already-applied">This job is no longer accepting applications.</div>
+                        </div>
+                    {% endif %}
+                {% elif not current_user.is_authenticated %}
+                    <div class="apply-section">
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg">Login to Apply</a>
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-ghost btn-lg">Create Account</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="job-detail-sidebar">
+            <!-- Budget card -->
+            <div class="card">
+                <h3 style="margin-bottom:16px">Budget</h3>
+                <div class="budget-display">
+                    <div class="budget-range">${{ job.budget_min }} - ${{ job.budget_max }}</div>
+                    <div class="budget-type-label">{{ job.budget_type.title() }} Price</div>
+                </div>
+            </div>
+
+            <!-- Client card -->
+            <div class="card">
+                <h3 style="margin-bottom:16px">About the Client</h3>
+                <div class="client-info">
+                    <div class="client-avatar-lg">{{ job.client.full_name[0].upper() }}</div>
+                    <div>
+                        <div class="client-name">{{ job.client.full_name }}</div>
+                        <div class="client-location">📍 {{ job.client.location or 'Remote' }}</div>
+                        <div class="client-jobs">{{ job.client.jobs_posted|length }} jobs posted</div>
+                    </div>
+                </div>
+                {% if current_user.is_authenticated and current_user.id != job.client_id %}
+                <a href="{{ url_for('messages.conversation', user_id=job.client_id) }}" class="btn btn-ghost btn-block" style="margin-top:14px">💬 Message Client</a>
+                {% endif %}
+            </div>
+
+            <!-- Similar jobs -->
+            <div class="card">
+                <h3 style="margin-bottom:16px">Similar Jobs</h3>
+                {% set similar = namespace(jobs=[]) %}
+                <p style="font-size:0.85rem;color:var(--text-muted)">Browse more jobs in {{ job.category or 'this category' }}.</p>
+                <a href="{{ url_for('main.browse_jobs') }}?category={{ job.category }}" class="btn btn-ghost btn-block" style="margin-top:12px">Browse Similar →</a>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}FreelanceHub{% endblock %} | FreelanceHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+    {% block extra_css %}{% endblock %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('main.index') }}" class="nav-logo">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">FreelanceHub</span>
+            </a>
+
+            <div class="nav-links" id="navLinks">
+                <a href="{{ url_for('main.browse_jobs') }}" class="nav-link">Find Work</a>
+                <a href="{{ url_for('main.browse_freelancers') }}" class="nav-link">Find Talent</a>
+                {% if current_user.is_authenticated %}
+                    {% if current_user.role == 'freelancer' %}
+                        <a href="{{ url_for('freelancer.dashboard') }}" class="nav-link">Dashboard</a>
+                        <a href="{{ url_for('freelancer.earnings') }}" class="nav-link">Earnings</a>
+                    {% elif current_user.role == 'client' %}
+                        <a href="{{ url_for('client.dashboard') }}" class="nav-link">Dashboard</a>
+                        <a href="{{ url_for('client.post_job') }}" class="nav-link btn-outline-sm">Post a Job</a>
+                    {% elif current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin.dashboard') }}" class="nav-link">Admin Panel</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="nav-actions">
+                <!-- Search -->
+                <div class="nav-search">
+                    <input type="text" id="globalSearch" placeholder="Search jobs or freelancers..." autocomplete="off">
+                    <div class="search-dropdown" id="searchDropdown"></div>
+                </div>
+
+                <!-- Theme toggle -->
+                <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+                    <span class="theme-icon">🌙</span>
+                </button>
+
+                {% if current_user.is_authenticated %}
+                    <!-- Notifications -->
+                    <div class="notif-wrapper">
+                        <button class="notif-btn" id="notifBtn" aria-label="Notifications">
+                            🔔
+                            {% if current_user.unread_notifications > 0 %}
+                                <span class="notif-badge">{{ current_user.unread_notifications }}</span>
+                            {% endif %}
+                        </button>
+                        <div class="notif-dropdown" id="notifDropdown">
+                            <div class="notif-header">
+                                <span>Notifications</span>
+                                <button id="markAllRead">Mark all read</button>
+                            </div>
+                            <div class="notif-list" id="notifList">
+                                <div class="notif-loading">Loading...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Messages -->
+                    <a href="{{ url_for('messages.inbox') }}" class="nav-icon-btn" aria-label="Messages">
+                        💬
+                        {% if current_user.unread_messages > 0 %}
+                            <span class="notif-badge">{{ current_user.unread_messages }}</span>
+                        {% endif %}
+                    </a>
+
+                    <!-- User menu -->
+                    <div class="user-menu-wrapper">
+                        <button class="user-menu-btn" id="userMenuBtn">
+                            <img src="{{ url_for('static', filename=current_user.profile_image) if current_user.profile_image != 'default_avatar.png' else url_for('static', filename='images/default_avatar.png') }}"
+                                 alt="{{ current_user.full_name }}" class="nav-avatar">
+                            <span class="nav-username">{{ current_user.full_name.split()[0] }}</span>
+                            <span class="dropdown-arrow">▾</span>
+                        </button>
+                        <div class="user-dropdown" id="userDropdown">
+                            <a href="{{ url_for('main.profile', username=current_user.username) }}">👤 My Profile</a>
+                            {% if current_user.role == 'freelancer' %}
+                                <a href="{{ url_for('freelancer.edit_profile') }}">⚙️ Settings</a>
+                                <a href="{{ url_for('freelancer.my_applications') }}">📋 Applications</a>
+                                <a href="{{ url_for('freelancer.earnings') }}">💰 Earnings</a>
+                            {% elif current_user.role == 'client' %}
+                                <a href="{{ url_for('client.my_jobs') }}">📁 My Jobs</a>
+                                <a href="{{ url_for('client.payment_history') }}">💳 Payments</a>
+                            {% elif current_user.role == 'admin' %}
+                                <a href="{{ url_for('admin.dashboard') }}">🛡️ Admin Panel</a>
+                            {% endif %}
+                            <a href="{{ url_for('main.notifications') }}">🔔 Notifications</a>
+                            <hr>
+                            <a href="{{ url_for('auth.logout') }}" class="logout-link">🚪 Logout</a>
+                        </div>
+                    </div>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-ghost">Login</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Sign Up</a>
+                {% endif %}
+
+                <!-- Mobile menu toggle -->
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container" id="flashContainer">
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">
+                        <span>{{ message }}</span>
+                        <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a href="{{ url_for('main.index') }}" class="footer-logo">
+                        <span>⚡</span> FreelanceHub
+                    </a>
+                    <p>Connecting talented freelancers with amazing clients worldwide.</p>
+                    <div class="social-links">
+                        <a href="#" aria-label="Twitter">🐦</a>
+                        <a href="#" aria-label="LinkedIn">💼</a>
+                        <a href="#" aria-label="GitHub">🐙</a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h4>For Freelancers</h4>
+                    <a href="{{ url_for('main.browse_jobs') }}">Find Jobs</a>
+                    <a href="{{ url_for('auth.register') }}">Create Profile</a>
+                    <a href="#">Resources</a>
+                </div>
+                <div class="footer-col">
+                    <h4>For Clients</h4>
+                    <a href="{{ url_for('main.browse_freelancers') }}">Find Talent</a>
+                    <a href="{{ url_for('client.post_job') if current_user.is_authenticated and current_user.role == 'client' else url_for('auth.register') }}">Post a Job</a>
+                    <a href="#">Enterprise</a>
+                </div>
+                <div class="footer-col">
+                    <h4>Company</h4>
+                    <a href="#">About Us</a>
+                    <a href="#">Blog</a>
+                    <a href="#">Contact</a>
+                    <a href="#">Privacy Policy</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2024 FreelanceHub. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

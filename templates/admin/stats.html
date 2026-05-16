@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Statistics{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="sidebar" id="sidebar">
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin.dashboard') }}" class="sidebar-link"><span class="icon">📊</span> Dashboard</a>
+            <a href="{{ url_for('admin.stats') }}" class="sidebar-link active"><span class="icon">📈</span> Statistics</a>
+            <a href="{{ url_for('admin.manage_users') }}" class="sidebar-link"><span class="icon">👥</span> Manage Users</a>
+            <a href="{{ url_for('admin.manage_jobs') }}" class="sidebar-link"><span class="icon">💼</span> Manage Jobs</a>
+        </nav>
+    </aside>
+    <div class="dashboard-content">
+        <div class="dash-header"><h1>Platform Statistics 📈</h1></div>
+        <div class="card">
+            <div class="card-header"><span class="card-title">Jobs by Category</span></div>
+            <div class="chart-container">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const catData = {{ category_stats | tojson }};
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+const textColor = isDark ? '#94a3b8' : '#64748b';
+const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+
+new Chart(document.getElementById('categoryChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: catData.map(d => d[0] || 'Uncategorized'),
+        datasets: [{
+            label: 'Jobs',
+            data: catData.map(d => d[1]),
+            backgroundColor: ['#6c63ff','#ff6584','#43e97b','#f59e0b','#3b82f6','#ec4899','#14b8a6','#f97316'],
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { color: gridColor }, ticks: { color: textColor } },
+            y: { grid: { color: gridColor }, ticks: { color: textColor } }
+        }
+    }
+});
+</script>
+{% endblock %}

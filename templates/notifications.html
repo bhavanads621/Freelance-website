@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="container-md" style="padding-top:40px;padding-bottom:60px">
+    <div class="dash-header">
+        <h1>Notifications 🔔</h1>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+        {% if notifications %}
+            {% for notif in notifications %}
+            <div class="notif-row {{ 'unread' if not notif.is_read }}">
+                <div class="notif-row-icon notif-{{ notif.type }}">
+                    {{ '✅' if notif.type == 'success' else '⚠️' if notif.type == 'warning' else '❌' if notif.type == 'error' else 'ℹ️' }}
+                </div>
+                <div class="notif-row-content">
+                    <div class="notif-row-title">{{ notif.title }}</div>
+                    <div class="notif-row-msg">{{ notif.message }}</div>
+                    <div class="notif-row-time">{{ notif.created_at.strftime('%b %d, %Y at %H:%M') }}</div>
+                </div>
+                {% if notif.link %}
+                <a href="{{ notif.link }}" class="btn btn-sm btn-ghost" style="flex-shrink:0">View →</a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">🔔</div>
+                <h3>No notifications</h3>
+                <p>You're all caught up!</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+<style>
+.notif-row { display:flex; align-items:center; gap:16px; padding:16px 20px; border-bottom:1px solid var(--border-light); transition:background var(--transition); }
+.notif-row:last-child { border-bottom:none; }
+.notif-row.unread { background:rgba(108,99,255,0.04); }
+.notif-row:hover { background:var(--bg-hover); }
+.notif-row-icon { width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0; background:var(--bg-secondary); }
+.notif-row-content { flex:1; }
+.notif-row-title { font-weight:600; font-size:0.9rem; margin-bottom:2px; }
+.notif-row-msg { font-size:0.82rem; color:var(--text-secondary); margin-bottom:4px; }
+.notif-row-time { font-size:0.75rem; color:var(--text-muted); }
+</style>

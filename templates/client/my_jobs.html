@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}My Jobs{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="sidebar" id="sidebar">
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('client.dashboard') }}" class="sidebar-link"><span class="icon">📊</span> Dashboard</a>
+            <a href="{{ url_for('client.post_job') }}" class="sidebar-link"><span class="icon">➕</span> Post a Job</a>
+            <a href="{{ url_for('client.my_jobs') }}" class="sidebar-link active"><span class="icon">📁</span> My Jobs</a>
+            <a href="{{ url_for('client.payment_history') }}" class="sidebar-link"><span class="icon">💳</span> Payments</a>
+        </nav>
+    </aside>
+    <div class="dashboard-content">
+        <div class="dash-header">
+            <h1>My Jobs</h1>
+            <a href="{{ url_for('client.post_job') }}" class="btn btn-primary">+ Post New Job</a>
+        </div>
+
+        <div class="tabs">
+            <a href="{{ url_for('client.my_jobs') }}" class="tab-btn {{ 'active' if not status_filter }}">All</a>
+            <a href="{{ url_for('client.my_jobs', status='open') }}" class="tab-btn {{ 'active' if status_filter == 'open' }}">Open</a>
+            <a href="{{ url_for('client.my_jobs', status='in_progress') }}" class="tab-btn {{ 'active' if status_filter == 'in_progress' }}">In Progress</a>
+            <a href="{{ url_for('client.my_jobs', status='completed') }}" class="tab-btn {{ 'active' if status_filter == 'completed' }}">Completed</a>
+        </div>
+
+        {% if jobs.items %}
+            <div style="display:flex;flex-direction:column;gap:16px">
+                {% for job in jobs.items %}
+                <div class="card" style="padding:20px">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+                        <div style="flex:1">
+                            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+                                <a href="{{ url_for('main.job_detail', job_id=job.id) }}" style="font-size:1.05rem;font-weight:700;color:var(--text)">{{ job.title }}</a>
+                                <span class="badge badge-{{ 'success' if job.status == 'open' else 'info' if job.status == 'in_progress' else 'secondary' }}">{{ job.status.replace('_',' ').title() }}</span>
+                            </div>
+                            <div style="display:flex;gap:16px;font-size:0.8rem;color:var(--text-muted);flex-wrap:wrap">
+                                <span>💰 ${{ job.budget_min }}-${{ job.budget_max }}</span>
+                                <span>👥 {{ job.application_count }} applicants</span>
+                                <span>👁 {{ job.views }} views</span>
+                                <span>📅 {{ job.created_at.strftime('%b %d, %Y') }}</span>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap">
+                            <a href="{{ url_for('client.view_applications', job_id=job.id) }}" class="btn btn-sm btn-primary">View Applications</a>
+                            <a href="{{ url_for('client.edit_job', job_id=job.id) }}" class="btn btn-sm btn-ghost">Edit</a>
+                            {% if job.status == 'in_progress' %}
+                            <form method="POST" action="{{ url_for('client.complete_job', job_id=job.id) }}" style="display:inline" onsubmit="return confirm('Mark as completed?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-success">✅ Complete</button>
+                            </form>
+                            {% endif %}
+                            <form method="POST" action="{{ url_for('client.delete_job', job_id=job.id) }}" style="display:inline" onsubmit="return confirm('Delete this job?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% if jobs.pages > 1 %}
+            <div class="pagination">
+                {% if jobs.has_prev %}<a href="{{ url_for('client.my_jobs', page=jobs.prev_num, status=status_filter) }}" class="page-btn">‹</a>{% endif %}
+                {% for p in jobs.iter_pages() %}
+                    {% if p %}<a href="{{ url_for('client.my_jobs', page=p, status=status_filter) }}" class="page-btn {{ 'active' if p == jobs.page }}">{{ p }}</a>
+                    {% else %}<span class="page-btn">…</span>{% endif %}
+                {% endfor %}
+                {% if jobs.has_next %}<a href="{{ url_for('client.my_jobs', page=jobs.next_num, status=status_filter) }}" class="page-btn">›</a>{% endif %}
+            </div>
+            {% endif %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📁</div>
+                <h3>No jobs found</h3>
+                <p>Post your first job to start receiving proposals.</p>
+                <a href="{{ url_for('client.post_job') }}" class="btn btn-primary">Post a Job</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

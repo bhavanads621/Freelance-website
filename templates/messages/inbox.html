@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Messages{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/messages.css') }}">{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:32px;padding-bottom:60px">
+    <div class="messages-layout">
+        <div class="inbox-panel">
+            <div class="inbox-header">
+                <h2>Messages</h2>
+                <span class="badge badge-primary">{{ contacts|length }}</span>
+            </div>
+            {% if contacts %}
+                <div class="contact-list">
+                    {% for c in contacts %}
+                    <a href="{{ url_for('messages.conversation', user_id=c.user.id) }}" class="contact-item {{ 'has-unread' if c.unread > 0 }}">
+                        <img src="{{ url_for('static', filename=c.user.profile_image) if c.user.profile_image != 'default_avatar.png' else url_for('static', filename='images/default_avatar.png') }}"
+                             alt="{{ c.user.full_name }}" class="avatar avatar-md">
+                        <div class="contact-info">
+                            <div class="contact-name">{{ c.user.full_name }}</div>
+                            <div class="contact-preview">{{ c.last_message.content[:40] if c.last_message else 'No messages yet' }}...</div>
+                        </div>
+                        {% if c.unread > 0 %}
+                        <span class="unread-count">{{ c.unread }}</span>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">💬</div>
+                    <p>No conversations yet.</p>
+                    <a href="{{ url_for('main.browse_freelancers') }}" class="btn btn-primary btn-sm">Find Freelancers</a>
+                </div>
+            {% endif %}
+        </div>
+        <div class="conversation-placeholder">
+            <div class="placeholder-content">
+                <div style="font-size:3rem;margin-bottom:16px">💬</div>
+                <h3>Select a conversation</h3>
+                <p>Choose a contact from the left to start chatting.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

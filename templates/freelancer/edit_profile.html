@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Edit Profile{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="sidebar" id="sidebar">
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('freelancer.dashboard') }}" class="sidebar-link"><span class="icon">📊</span> Dashboard</a>
+            <a href="{{ url_for('freelancer.edit_profile') }}" class="sidebar-link active"><span class="icon">⚙️</span> Edit Profile</a>
+            <a href="{{ url_for('freelancer.add_portfolio') }}" class="sidebar-link"><span class="icon">🖼️</span> Add Portfolio</a>
+            <a href="{{ url_for('main.profile', username=current_user.username) }}" class="sidebar-link"><span class="icon">👤</span> View Profile</a>
+        </nav>
+    </aside>
+    <div class="dashboard-content">
+        <div class="dash-header"><h1>Edit Profile ⚙️</h1></div>
+
+        <div class="dash-grid-2">
+            <div class="card">
+                <div class="card-header"><span class="card-title">Profile Information</span></div>
+                <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="profile-image-upload">
+                        <img src="{{ url_for('static', filename=current_user.profile_image) if current_user.profile_image != 'default_avatar.png' else url_for('static', filename='images/default_avatar.png') }}"
+                             alt="Profile" class="avatar avatar-xl" id="avatarPreview">
+                        <label class="upload-btn">
+                            📷 Change Photo
+                            <input type="file" name="profile_image" accept="image/*" style="display:none" onchange="previewImage(this)">
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" name="full_name" class="form-control" value="{{ current_user.full_name or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Bio</label>
+                        <textarea name="bio" class="form-control" rows="4" placeholder="Tell clients about yourself...">{{ current_user.bio or '' }}</textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Location</label>
+                            <input type="text" name="location" class="form-control" value="{{ current_user.location or '' }}" placeholder="City, Country">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Hourly Rate ($)</label>
+                            <div class="input-group">
+                                <span class="input-prefix">$</span>
+                                <input type="number" name="hourly_rate" class="form-control" value="{{ current_user.hourly_rate or '' }}" min="0" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Skills</label>
+                        <div class="skills-selector">
+                            {% set categories = {} %}
+                            {% for skill in all_skills %}
+                                {% if skill.category not in categories %}
+                                    {% set _ = categories.update({skill.category: []}) %}
+                                {% endif %}
+                            {% endfor %}
+                            {% for skill in all_skills %}
+                            <label class="skill-checkbox {{ 'selected' if skill.id in user_skill_ids }}">
+                                <input type="checkbox" name="skills" value="{{ skill.id }}" {{ 'checked' if skill.id in user_skill_ids }} style="display:none">
+                                {{ skill.name }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg">Save Changes</button>
+                </form>
+            </div>
+
+            <!-- Portfolio section -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Portfolio ({{ current_user.portfolio|length }})</span>
+                    <a href="{{ url_for('freelancer.add_portfolio') }}" class="btn btn-sm btn-primary">+ Add</a>
+                </div>
+                {% if current_user.portfolio %}
+                    <div class="portfolio-mini-list">
+                        {% for item in current_user.portfolio %}
+                        <div class="portfolio-mini-item">
+                            <div class="portfolio-mini-info">
+                                <div style="font-weight:600;font-size:0.875rem">{{ item.title }}</div>
+                                {% if item.technologies %}<div style="font-size:0.75rem;color:var(--text-muted)">{{ item.technologies[:50] }}</div>{% endif %}
+                            </div>
+                            <form method="POST" action="{{ url_for('freelancer.delete_portfolio', item_id=item.id) }}" onsubmit="return confirm('Delete?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-danger" style="padding:4px 10px">Delete</button>
+                            </form>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">🖼️</div>
+                        <p>No portfolio items yet.</p>
+                        <a href="{{ url_for('freelancer.add_portfolio') }}" class="btn btn-primary btn-sm">Add First Item</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewImage(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => document.getElementById('avatarPreview').src = e.target.result;
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+// Skill checkbox toggle
+document.querySelectorAll('.skill-checkbox').forEach(label => {
+    label.addEventListener('click', function() {
+        const cb = this.querySelector('input');
+        cb.checked = !cb.checked;
+        this.classList.toggle('selected', cb.checked);
+    });
+});
+</script>
+{% endblock %}

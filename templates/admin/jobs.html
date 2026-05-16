@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Manage Jobs{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="sidebar" id="sidebar">
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin.dashboard') }}" class="sidebar-link"><span class="icon">📊</span> Dashboard</a>
+            <a href="{{ url_for('admin.manage_users') }}" class="sidebar-link"><span class="icon">👥</span> Manage Users</a>
+            <a href="{{ url_for('admin.manage_jobs') }}" class="sidebar-link active"><span class="icon">💼</span> Manage Jobs</a>
+            <a href="{{ url_for('admin.payments') }}" class="sidebar-link"><span class="icon">💳</span> Payments</a>
+        </nav>
+    </aside>
+    <div class="dashboard-content">
+        <div class="dash-header"><h1>Manage Jobs</h1></div>
+        <div class="filter-bar">
+            <form method="GET" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;width:100%">
+                <div class="filter-group" style="flex:1;min-width:200px">
+                    <label>Search</label>
+                    <input type="text" name="q" class="form-control" placeholder="Job title..." value="{{ search }}">
+                </div>
+                <div class="filter-group">
+                    <label>Status</label>
+                    <select name="status" class="form-control">
+                        <option value="">All</option>
+                        <option value="open" {{ 'selected' if status_filter == 'open' }}>Open</option>
+                        <option value="in_progress" {{ 'selected' if status_filter == 'in_progress' }}>In Progress</option>
+                        <option value="completed" {{ 'selected' if status_filter == 'completed' }}>Completed</option>
+                        <option value="cancelled" {{ 'selected' if status_filter == 'cancelled' }}>Cancelled</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="{{ url_for('admin.manage_jobs') }}" class="btn btn-ghost">Reset</a>
+            </form>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+            <table class="data-table">
+                <thead><tr><th>Job</th><th>Client</th><th>Budget</th><th>Apps</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for job in jobs.items %}
+                    <tr>
+                        <td>
+                            <div style="font-weight:600;font-size:0.875rem">{{ job.title[:50] }}</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted)">{{ job.category }}</div>
+                        </td>
+                        <td style="font-size:0.85rem">{{ job.client.full_name }}</td>
+                        <td style="font-size:0.85rem;font-weight:600;color:var(--primary)">${{ job.budget_min }}-${{ job.budget_max }}</td>
+                        <td style="font-size:0.85rem">{{ job.application_count }}</td>
+                        <td><span class="badge badge-{{ 'success' if job.status == 'open' else 'info' if job.status == 'in_progress' else 'secondary' }}">{{ job.status.replace('_',' ').title() }}</span></td>
+                        <td>
+                            <div class="td-actions">
+                                <a href="{{ url_for('main.job_detail', job_id=job.id) }}" class="btn btn-sm btn-ghost" style="padding:5px 10px">View</a>
+                                <form method="POST" action="{{ url_for('admin.delete_job', job_id=job.id) }}" style="display:inline" onsubmit="return confirm('Delete this job?')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-danger" style="padding:5px 10px">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6"><div class="empty-state">No jobs found.</div></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if jobs.pages > 1 %}
+        <div class="pagination">
+            {% if jobs.has_prev %}<a href="{{ url_for('admin.manage_jobs', page=jobs.prev_num, q=search, status=status_filter) }}" class="page-btn">‹</a>{% endif %}
+            {% for p in jobs.iter_pages() %}
+                {% if p %}<a href="{{ url_for('admin.manage_jobs', page=p, q=search, status=status_filter) }}" class="page-btn {{ 'active' if p == jobs.page }}">{{ p }}</a>
+                {% else %}<span class="page-btn">…</span>{% endif %}
+            {% endfor %}
+            {% if jobs.has_next %}<a href="{{ url_for('admin.manage_jobs', page=jobs.next_num, q=search, status=status_filter) }}" class="page-btn">›</a>{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

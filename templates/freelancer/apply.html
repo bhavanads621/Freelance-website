@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Apply for {{ job.title }}{% endblock %}
+
+{% block content %}
+<div class="container-sm" style="padding-top:40px;padding-bottom:60px">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 style="font-size:1.3rem;font-weight:800">Apply for Job</h2>
+                <p style="color:var(--text-muted);font-size:0.875rem;margin-top:4px">{{ job.title }}</p>
+            </div>
+            <a href="{{ url_for('main.job_detail', job_id=job.id) }}" class="btn btn-ghost btn-sm">← Back</a>
+        </div>
+
+        <!-- Job summary -->
+        <div class="apply-job-summary">
+            <div class="summary-item"><span>💰 Budget</span><strong>${{ job.budget_min }} - ${{ job.budget_max }} ({{ job.budget_type }})</strong></div>
+            <div class="summary-item"><span>📁 Category</span><strong>{{ job.category or 'General' }}</strong></div>
+            {% if job.deadline %}<div class="summary-item"><span>📅 Deadline</span><strong>{{ job.deadline.strftime('%b %d, %Y') }}</strong></div>{% endif %}
+        </div>
+
+        <form method="POST" class="apply-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label">Cover Letter <span class="required">*</span></label>
+                <textarea name="cover_letter" class="form-control" rows="8" required
+                    placeholder="Introduce yourself, explain why you're the best fit for this project, and describe your approach..."></textarea>
+                <div class="form-hint">Tip: Be specific about your relevant experience and how you'll approach this project.</div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Your Proposed Rate ($)</label>
+                    <div class="input-group">
+                        <span class="input-prefix">$</span>
+                        <input type="number" name="proposed_rate" class="form-control" placeholder="e.g. 500" min="1" step="0.01">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Estimated Delivery (days)</label>
+                    <input type="number" name="estimated_days" class="form-control" placeholder="e.g. 14" min="1">
+                </div>
+            </div>
+            <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:8px">
+                <a href="{{ url_for('main.job_detail', job_id=job.id) }}" class="btn btn-ghost">Cancel</a>
+                <button type="submit" class="btn btn-primary btn-lg">Submit Application →</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Freelancer Dashboard{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-user">
+            <img src="{{ url_for('static', filename=current_user.profile_image) if current_user.profile_image != 'default_avatar.png' else url_for('static', filename='images/default_avatar.png') }}"
+                 alt="{{ current_user.full_name }}" class="avatar avatar-md">
+            <div>
+                <div class="sidebar-name">{{ current_user.full_name }}</div>
+                <div class="sidebar-role">Freelancer</div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-title">Main</div>
+            <a href="{{ url_for('freelancer.dashboard') }}" class="sidebar-link active"><span class="icon">📊</span> Dashboard</a>
+            <a href="{{ url_for('main.browse_jobs') }}" class="sidebar-link"><span class="icon">🔍</span> Find Jobs</a>
+            <a href="{{ url_for('freelancer.my_applications') }}" class="sidebar-link"><span class="icon">📋</span> My Applications</a>
+            <a href="{{ url_for('freelancer.earnings') }}" class="sidebar-link"><span class="icon">💰</span> Earnings</a>
+            <div class="sidebar-section-title">Profile</div>
+            <a href="{{ url_for('main.profile', username=current_user.username) }}" class="sidebar-link"><span class="icon">👤</span> View Profile</a>
+            <a href="{{ url_for('freelancer.edit_profile') }}" class="sidebar-link"><span class="icon">⚙️</span> Edit Profile</a>
+            <a href="{{ url_for('freelancer.add_portfolio') }}" class="sidebar-link"><span class="icon">🖼️</span> Add Portfolio</a>
+            <div class="sidebar-section-title">Communication</div>
+            <a href="{{ url_for('messages.inbox') }}" class="sidebar-link"><span class="icon">💬</span> Messages</a>
+            <a href="{{ url_for('main.notifications') }}" class="sidebar-link"><span class="icon">🔔</span> Notifications</a>
+        </nav>
+    </aside>
+
+    <!-- Main content -->
+    <div class="dashboard-content">
+        <div class="dash-header">
+            <div>
+                <h1>Welcome back, {{ current_user.full_name.split()[0] }}! 👋</h1>
+                <p class="dash-subtitle">Here's what's happening with your freelance career.</p>
+            </div>
+            <a href="{{ url_for('main.browse_jobs') }}" class="btn btn-primary">Find New Jobs</a>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon purple">📋</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ total_applications }}</div>
+                    <div class="stat-label">Total Applications</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">✅</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ accepted }}</div>
+                    <div class="stat-label">Accepted</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon orange">💰</div>
+                <div class="stat-info">
+                    <div class="stat-value">${{ "%.0f"|format(earnings) }}</div>
+                    <div class="stat-label">Total Earnings</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon blue">⭐</div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ current_user.avg_rating }}</div>
+                    <div class="stat-label">Avg Rating</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart + Recent Applications -->
+        <div class="dash-grid-2">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Earnings Overview</span>
+                    <span class="badge badge-success">Last 6 months</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="earningsChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Recent Applications</span>
+                    <a href="{{ url_for('freelancer.my_applications') }}" class="btn btn-sm btn-ghost">View All</a>
+                </div>
+                {% if applications %}
+                    <div class="app-list">
+                        {% for app in applications %}
+                        <div class="app-item">
+                            <div class="app-info">
+                                <div class="app-job-title">{{ app.job.title }}</div>
+                                <div class="app-client">{{ app.job.client.full_name }}</div>
+                            </div>
+                            <span class="badge badge-{{ 'success' if app.status == 'accepted' else 'warning' if app.status == 'pending' else 'error' if app.status == 'rejected' else 'secondary' }}">
+                                {{ app.status.title() }}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">📋</div>
+                        <p>No applications yet. <a href="{{ url_for('main.browse_jobs') }}">Find jobs to apply!</a></p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Jobs + Reviews -->
+        <div class="dash-grid-2">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Latest Job Postings</span>
+                    <a href="{{ url_for('main.browse_jobs') }}" class="btn btn-sm btn-ghost">Browse All</a>
+                </div>
+                <div class="job-mini-list">
+                    {% for job in recent_jobs %}
+                    <a href="{{ url_for('main.job_detail', job_id=job.id) }}" class="job-mini-item">
+                        <div class="job-mini-title">{{ job.title }}</div>
+                        <div class="job-mini-meta">
+                            <span>${{ job.budget_min }}-${{ job.budget_max }}</span>
+                            <span class="badge badge-success">Open</span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Recent Reviews</span>
+                    <a href="{{ url_for('main.profile', username=current_user.username) }}" class="btn btn-sm btn-ghost">View Profile</a>
+                </div>
+                {% if reviews %}
+                    <div class="review-list">
+                        {% for review in reviews %}
+                        <div class="review-item">
+                            <div class="review-header">
+                                <span class="review-author">{{ review.reviewer.full_name }}</span>
+                                <div class="stars">
+                                    {% for i in range(5) %}
+                                        <span class="star {{ '' if i < review.rating else 'empty' }}">★</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <p class="review-text">{{ review.comment or 'No comment.' }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">⭐</div>
+                        <p>No reviews yet. Complete projects to earn reviews!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const monthlyData = {{ monthly_data | tojson }};
+const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+const textColor = isDark ? '#94a3b8' : '#64748b';
+
+const ctx = document.getElementById('earningsChart').getContext('2d');
+const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+gradient.addColorStop(0, 'rgba(108,99,255,0.3)');
+gradient.addColorStop(1, 'rgba(108,99,255,0)');
+
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: monthlyData.map(d => d.month),
+        datasets: [{
+            label: 'Earnings ($)',
+            data: monthlyData.map(d => d.amount),
+            borderColor: '#6c63ff',
+            backgroundColor: gradient,
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#6c63ff',
+            pointRadius: 4,
+            pointHoverRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { color: gridColor }, ticks: { color: textColor } },
+            y: { grid: { color: gridColor }, ticks: { color: textColor, callback: v => '$' + v } }
+        }
+    }
+});
+</script>
+{% endblock %}
